@@ -1,0 +1,7 @@
+name=CJS Hover Favorite
+id=cjsHoverFavorite
+description=Press a configurable key to toggle Favorite on the inventory item under the mouse.
+poster=poster.png
+author=CJ Storrs
+modversion=0.1.0
+versionMin=42.0.0
