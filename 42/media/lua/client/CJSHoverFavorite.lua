@@ -20,37 +20,41 @@ local keyOption = options:getOption(KEY_OPTION_ID)
 if not keyOption then
     keyOption = options:addKeyBind(
         KEY_OPTION_ID,
-        "Toggle Favorite on Hovered Item",
+        "Toggle Favorite on Hovered Item or Stack",
         Keyboard.KEY_E,
-        "Marks or unmarks the inventory item currently under the mouse."
+        "Marks or unmarks every inventory item represented by the row under the mouse."
     )
 end
 
 Mod.options = options
 Mod.keyOption = keyOption
 
-local function getItemFromRow(row)
+local function getItemsFromRow(row)
     if not row then
         return nil
     end
 
     if instanceof(row, "InventoryItem") then
-        return row
+        return { row }
     end
 
     if type(row) ~= "table" or type(row.items) ~= "table" then
         return nil
     end
 
-    local item = row.items[1]
-    if item and instanceof(item, "InventoryItem") then
-        return item
+    local items = {}
+    local contains = {}
+    for _, item in ipairs(row.items) do
+        if instanceof(item, "InventoryItem") and not contains[item] then
+            table.insert(items, item)
+            contains[item] = true
+        end
     end
 
-    return nil
+    return #items > 0 and items or nil
 end
 
-function Mod.getHoveredItemFromPane(pane)
+function Mod.getHoveredItemsFromPane(pane)
     if not pane or not pane.items or not pane:isReallyVisible() or not pane:isMouseOver() then
         return nil
     end
@@ -68,23 +72,23 @@ function Mod.getHoveredItemFromPane(pane)
         return nil
     end
 
-    return getItemFromRow(pane.items[rowIndex])
+    return getItemsFromRow(pane.items[rowIndex])
 end
 
-function Mod.getHoveredItem()
+function Mod.getHoveredItems()
     for playerNum = 0, getNumActivePlayers() - 1 do
         local playerData = getPlayerData(playerNum)
         if playerData then
             local playerPane = playerData.playerInventory and playerData.playerInventory.inventoryPane
-            local item = Mod.getHoveredItemFromPane(playerPane)
-            if item then
-                return item
+            local items = Mod.getHoveredItemsFromPane(playerPane)
+            if items then
+                return items
             end
 
             local lootPane = playerData.lootInventory and playerData.lootInventory.inventoryPane
-            item = Mod.getHoveredItemFromPane(lootPane)
-            if item then
-                return item
+            items = Mod.getHoveredItemsFromPane(lootPane)
+            if items then
+                return items
             end
         end
     end
@@ -97,9 +101,12 @@ function Mod.onKeyPressed(key)
         return
     end
 
-    local item = Mod.getHoveredItem()
-    if item then
-        item:setFavorite(not item:isFavorite(), true)
+    local items = Mod.getHoveredItems()
+    if items then
+        local favorite = not items[1]:isFavorite()
+        for _, item in ipairs(items) do
+            item:setFavorite(favorite, true)
+        end
     end
 end
 

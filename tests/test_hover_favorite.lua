@@ -75,6 +75,7 @@ local function newItem(favorite)
     local item = {
         isInventoryItem = true,
         favorite = favorite,
+        favoriteSetCount = 0,
         transmitted = nil,
     }
 
@@ -84,6 +85,7 @@ local function newItem(favorite)
 
     function item:setFavorite(value, transmit)
         self.favorite = value
+        self.favoriteSetCount = self.favoriteSetCount + 1
         self.transmitted = transmit
     end
 
@@ -154,8 +156,16 @@ local firstStackItem = newItem(false)
 local secondStackItem = newItem(false)
 pane.items[1] = { items = { firstStackItem, firstStackItem, secondStackItem } }
 registeredHandler(Keyboard.KEY_E)
-assert(firstStackItem.favorite == true, "a collapsed stack should toggle its first concrete item")
-assert(secondStackItem.favorite == false, "a collapsed stack should not toggle every represented item")
+assert(firstStackItem.favorite == true, "a stack header should favorite its first concrete item")
+assert(secondStackItem.favorite == true, "a stack header should favorite every represented item")
+assert(firstStackItem.favoriteSetCount == 1, "a duplicated stack representative should only be updated once")
+assert(secondStackItem.transmitted == true, "every stack favorite change should use vanilla synchronization")
+
+firstStackItem.favorite = true
+secondStackItem.favorite = false
+registeredHandler(Keyboard.KEY_E)
+assert(firstStackItem.favorite == false, "a favorited stack representative should select unfavorite")
+assert(secondStackItem.favorite == false, "unfavoriting a stack header should normalize the whole stack")
 
 pane.items[1] = { items = { "separator" } }
 registeredHandler(Keyboard.KEY_E)
